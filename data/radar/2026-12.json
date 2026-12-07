@@ -1,0 +1,28 @@
+[
+  {
+    "id": "radar-22e0c20a969ca980",
+    "discoveredAt": "2026-12-03T13:32:54.345+09:00",
+    "title": "産業まつりで浜木屋が「みずほまる焼き」とグッズを販売",
+    "summary": "2026年11月14日・15日の第53回瑞穂町産業まつりで、浜木屋が「みずほまる焼き」とみずほまるグッズを販売しました。販売場所は産業まつり会場の出店ブースとして案内されています。",
+    "category": "sale",
+    "date": "2026-11-14",
+    "tags": [
+      "sale",
+      "goods",
+      "food"
+    ],
+    "startDate": null,
+    "endDate": null,
+    "dateType": "sale",
+    "source": {
+      "name": "第53回瑞穂町産業まつり案内チラシ",
+      "url": "https://www.town.mizuho.tokyo.jp/event/e011/p006470_d/fil/R8tirashi.pdf"
+    },
+    "researchSources": [
+      {
+        "title": "第53回瑞穂町産業まつり",
+        "url": "https://www.town.mizuho.tokyo.jp/event/e011/p006470.html"
+      }
+    ]
+  }
+]
