@@ -31,3 +31,8 @@ updates:
     cooldown:
       default-days: 7
     open-pull-requests-limit: 5
+    groups:
+      # CodeQLの全ステップは同じバージョンで更新する
+      codeql:
+        patterns:
+          - "github/codeql-action/*"
