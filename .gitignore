@@ -1,6 +1,7 @@
 node_modules/
 .astro/
 dist/
+.calendar-preview/
 playwright-report/
 test-results/
 coverage/

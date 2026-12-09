@@ -15,7 +15,7 @@ const sharedGlobals = {
 
 export default tseslint.config(
   {
-    ignores: ['dist', 'node_modules', '.astro', 'playwright-report', 'test-results']
+    ignores: ['dist', '.calendar-preview', 'node_modules', '.astro', 'playwright-report', 'test-results']
   },
   js.configs.recommended,
   ...tseslint.configs.recommended,
