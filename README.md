@@ -33,7 +33,10 @@ npm run build
 ```bash
 npm run test:unit
 npm run test:e2e
+npm run test:e2e:preview
 ```
+
+`test:e2e:preview` は `.calendar-preview/` にテスト用の静的ビルドを作り、カレンダーのJS/CSS遅延読み込み・操作・フォールバックを確認します。通常の配信用 `dist/` は変更しません。
 
 ## Build
 
