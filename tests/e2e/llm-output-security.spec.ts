@@ -19,7 +19,7 @@ test('untrusted values stay inert in static cards and the interactive calendar',
   await calendar.scrollIntoViewIfNeeded();
   await expect(calendar).toHaveAttribute('data-calendar-ready', 'true');
   await expect(calendar.locator('.calendar-event-title').first()).toContainText('<img src=');
-  await calendar.locator('.fc-event').first().click();
+  await calendar.locator('.calendar-bar').first().click();
   await expect(calendar.locator('[data-calendar-status]')).toContainText('<img src=');
   await expect(main.locator('img[src*="attack.invalid"], svg[onload], script:not([src]), [onerror]')).toHaveCount(0);
   expect(await page.evaluate(() => '__injected' in window)).toBe(false);

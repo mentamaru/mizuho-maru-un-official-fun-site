@@ -8,6 +8,11 @@ updates:
       default-days: 7
     open-pull-requests-limit: 5
     groups:
+      fullcalendar:
+        patterns:
+          - "fullcalendar"
+          - "@fullcalendar/*"
+          - "temporal-polyfill"
       # 本番依存は実API動作の確認が必要なため、開発依存と別PRにする
       dev-dependencies:
         dependency-type: development
