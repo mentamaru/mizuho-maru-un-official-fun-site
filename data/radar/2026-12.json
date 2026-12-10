@@ -24,5 +24,57 @@
         "url": "https://www.town.mizuho.tokyo.jp/event/e011/p006470.html"
       }
     ]
+  },
+  {
+    "id": "radar-793ec2dba1d68a60",
+    "discoveredAt": "2026-12-10T13:30:18.064+09:00",
+    "title": "亀ノコ堂が「みずほまるバタークッキー」のギフト販売を案内",
+    "summary": "亀ノコ堂が、2026年12月3日から季節のギフト商品を販売しています。みずほまるバタークッキー5枚入りを税込1,026円で販売し、クッキーを詰め合わせたギフト箱にも対応しています。",
+    "category": "sale",
+    "date": "2026-12-03",
+    "tags": [
+      "sale",
+      "goods",
+      "food"
+    ],
+    "startDate": null,
+    "endDate": null,
+    "dateType": "sale",
+    "source": {
+      "name": "亀ノコ堂",
+      "url": "https://note.com/kamenokodo1997/n/n9f116adabc99"
+    },
+    "researchSources": [
+      {
+        "title": "ギフトのご案内 12月3日から",
+        "url": "https://note.com/kamenokodo1997/n/n9f116adabc99"
+      }
+    ],
+    "thumbnailUrl": "https://d2l930y2yx77uc.cloudfront.net/production/social_images/44de55d502a849a41db41dd1a7a4e2c953803925.png"
+  },
+  {
+    "id": "radar-586c68b28edc8f95",
+    "discoveredAt": "2026-12-10T13:30:18.064+09:00",
+    "title": "瑞穂町がみずほまるデザインの庁用車で防犯パトロールを開始",
+    "summary": "瑞穂町は2026年12月から、庁用車に「みずほまるが防犯パトロール実施」と表示したシートを掲示し、町内を走行する見守り活動を始めました。みずほまるを活用した新たな防犯啓発の取り組みです。",
+    "category": "other",
+    "date": "2026-12-09",
+    "tags": [
+      "other"
+    ],
+    "startDate": null,
+    "endDate": null,
+    "dateType": "updated",
+    "source": {
+      "name": "瑞穂町公式サイト",
+      "url": "https://www.town.mizuho.tokyo.jp/kurashi/004/002/p012145.html"
+    },
+    "researchSources": [
+      {
+        "title": "庁用車による防犯パトロールの実施",
+        "url": "https://www.town.mizuho.tokyo.jp/kurashi/004/002/p012145.html"
+      }
+    ],
+    "thumbnailUrl": "https://www.town.mizuho.tokyo.jp/share/imgs/image-cover.jpg"
   }
 ]
