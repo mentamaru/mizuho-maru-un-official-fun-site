@@ -13,7 +13,7 @@
 - [x] 固定API接続先と既発見URLだけを扱う取得ツール、LLMによる再計画、予算制限を実装。
 - [x] 日次Workflow・README・環境変数例を更新。
 - [x] lint / typecheck / unit / build / E2E / dependency audit、差分レビュー。
-- [ ] コミット・push・PR作成。Approve・Mergeは行わない。
+- [x] コミット・push・PR作成。Approve・Mergeは行わない。
 
 ## 設計上の判断
 
@@ -33,7 +33,7 @@
 
 ## 結果・制限
 
-実装・ローカル検証完了。認証が必要な外部APIはモック試験で確認し、実取得品質・料金は未検証。PR作成を進める。
+実装・ローカル検証完了。認証が必要な外部APIはモック試験で確認し、実取得品質・料金は未検証。PR #102を作成済み。
 
 ## 実装・検証結果（2026-12-11）
 
@@ -88,3 +88,7 @@ ApifyとOpenAIは外部応答モックで検証。ローカル環境変数 `APIF
 - `tests/unit/radar-agent.test.ts`、`radar-agent-client.test.ts`、`radar-tools.test.ts`、`radar-http.test.ts`、`radar-collection-isolation.test.ts`: 新機能と既存保存経路の回帰試験。
 - `.github/workflows/radar.yml`、`.env.example`、`prompts/collect-latest.md`: 日次実行・設定・調査指示。
 - `SPEC.md`、`README.md`、`docs/radar-agent-architecture.md`、本ExecPlan: 現在仕様・運用手順・構成図・実施記録。
+
+## PR
+
+[PR #102](https://github.com/mentamaru/mizuho-maru-un-official-fun-site/pull/102) を作成。実装コミット `d482f1f` を作業ブランチへpush済み。Approve・Mergeは未実施。CIの実行結果はPR側で確認する。
