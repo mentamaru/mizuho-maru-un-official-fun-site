@@ -2,7 +2,24 @@
 
 更新: 2026-12-11。現在の仕様は `SPEC.md`、実施記録は [ExecPlan v2-0014](exec-plans/v2-0014-radar-agent.md)。本図は今回の実装構成を示す。コード接続とモック試験を実装済み。外部APIの認証を用いた実取得は未検証であり、取得成功を示す図ではない。
 
-## 調査から掲載まで
+## 全体像（簡易図）
+
+```mermaid
+flowchart TD
+    Agent[調査エージェント] --> Planner[AIが次の行動を判断]
+    Planner --> Registry[ツール登録・実行]
+    Registry --> Apify[Instagram / Apify]
+    Registry --> News[GoogleニュースRSS]
+    Registry --> Web[Web検索・元情報確認]
+    Apify --> Results[取得結果・失敗状況]
+    News --> Results
+    Web --> Results
+    Results --> Agent
+    Planner -->|終了| Verify[出典・日付・重複の検証]
+    Verify --> Save[月別JSONへ保存]
+```
+
+## 調査から掲載まで（詳細図）
 
 ```mermaid
 flowchart TD
