@@ -547,17 +547,27 @@ AIは投入された情報のみを整理・要約する。
 
 ### 16.4 みずほまるレーダー
 
+調査はTypeScriptの有界エージェントループで行う。LLMは既存掲載情報と実行済みアクション・結果を受け取り、次のツールと検索語、追加調査または終了を選ぶ。直接検索に加え、関連イベント・団体・店舗名で間接検索する。重点情報源を未確認なら追加調査を検討し、終了時に確認状況を記録する。
+
+Instagramは `data/social.yml` と `data/research-sources.yml` の登録公開アカウントをApify `apify/instagram-post-scraper` で取得する。ハッシュタグは必須にしない。1アカウントあたり既定5投稿・直近30日、1実行全体で最大1回のApifyバッチ（最大20アカウント）とする。API token未設定・障害時はWeb検索で補完する。ログインCookie、Instagram資格情報、任意Actor、アクセス制限回避の設定を受け付けない。Apify取得は運営者が利用条件・取得方式を確認して有効化する。画像解析・画像転載は行わず、本文と一次情報で同定できない画像のみの候補は掲載しない。主要アカウント以外は公開Web検索で発見でき、Web検索のallowlistにはしない。
+
+GoogleニュースはLLMが選んだ複数クエリに対応する日本語検索RSSを既存RSSパーサーで読む。記事名・公開日・媒体名・集約URLを保持し、元記事URLは実際のリダイレクトまたは別途確認した元情報からのみ採用する。集約URLを元記事URLと扱わない。取得・解析不能時は他ツールを継続する。
+
+新規記事には任意の `provenance`（取得方法、元URL、発見URL、公開日時、投稿ID）と、本文で確認した場合のみ `eventName` を付加する。旧JSON・IDは維持する。重複排除は既存fingerprintに加え、確認済み出来事名と開催日を比較する。同一URL上でも異なる出来事は別項目とする。曖昧な同一性は推測で統合しない。
+
+ログは実行日時、ツール、検索クエリ（秘密・個人情報を含み得る値は伏せる）、回数、発見数、検証通過数、理由別除外数、重複数、追加数、終了理由を構造化して記録する。本文・証拠引用・生のAPI例外は出力しない。
+
 レーダーの掲載文（title、summary、source.name、researchSources[].title）に一般の参加者・応募者や児童・生徒の実名を掲載しない。元情報で公開済みでも転載せず、未成年者の所属校・学年なども省く。公開活動に使うハンドルネーム・クリエイター名・芸名、店舗・団体・イベント・キャラクターの名称は紹介に必要な範囲で掲載できる。本名の調査や別アカウントとの結び付けは行わない。掲載対象外の実名や判断に迷う名前は、役割・立場で表現する。収集プロンプトのプライバシー設定を常時適用し、言い換えて正確に紹介できない候補は除外する。元URLは改変せず保持し、URL自体に掲載対象外の実名が含まれる候補は掲載しない。この設定はAIへの生成指示であり、機械的な人名検出を保証するものではない。
 
 OpenAI Responses APIのWeb Searchを用い、「みずほまる」の現在性のある公開Web情報を定期的に調査する。重点確認サイトは `data/research-sources.yml` でHuman-managedに管理し、allowlistにはしない。調査プロンプトは `prompts/collect-latest.md` に分離する。
 
 `data/sources.yml` の有効な参照元および `data/social.yml` の有効なWhitelistアカウントも、重点確認設定と重複排除して調査コンテキストに含める。対象は瑞穂町公式キャラクター決定ページで定義された画像のキャラクター「みずほまる」とし、ポスター・チラシ・イベント告知画像での利用も、本文または一次情報で同定できる場合に確認対象とする。
 
-候補はStructured Outputsで取得するが、AIをSource of Truthにはしない。TypeScriptでstrict schema、HTTP(S) URL、実際のWeb Search sourceとの照合、fingerprintによる重複排除を通過した候補だけを掲載する。不明・不正・source照合不能ならfail-closedで掲載しない。
+候補はStructured Outputsで取得するが、AIをSource of Truthにはしない。TypeScriptでstrict schema、HTTP(S) URL、取得経路ごとの出典・本文照合、fingerprintと確認済み出来事名による重複排除を通過した候補だけを掲載する。不明・不正・source照合不能ならfail-closedで掲載しない。
 
-データ単位は1回の実行ではなく、1つの独立ニュースにつき1要素とする。`data/radar/YYYY-MM.json` は `discoveredAt` のAsia/Tokyo年月で分割し、`id`、title、summary、category、tags、date、dateType、startDate、endDate、discoveredAt、source、researchSourcesを保持する。主な情報元ページの `og:image` が、公開IPへ解決するHTTPS URLであり、リダイレクト先を含めて画像として取得できた場合のみ、任意の `thumbnailUrl` を保持する。第三者画像をRepositoryへ保存・転載せず、レーダーのトップ表示と一覧では `thumbnailUrl` があるカードに遅延読み込みのサムネイルを表示する。OGP未設定・取得失敗・壊れた画像URL・非公開宛先の場合はデータを変更せず、表示時は仮画像を使う。表示は必ず `discoveredAt DESC` とし、レーダー一覧では年月絞り込みを提供する。
+データ単位は1回の実行ではなく、1つの独立ニュースにつき1要素とする。`data/radar/YYYY-MM.json` は `discoveredAt` のAsia/Tokyo年月で分割し、`id`、title、summary、category、tags、date、dateType、startDate、endDate、discoveredAt、source、researchSourcesを保持する。主な情報元ページの `og:image` が、公開IPへ解決するHTTPS URLであり、リダイレクト先を含めて画像として取得できた場合のみ、任意の `thumbnailUrl` を保持する。第三者画像をRepositoryへ保存・転載せず、レーダーのトップ表示と一覧では `thumbnailUrl` があるカードに遅延読み込みのサムネイルを表示する。Apify由来のInstagram投稿には追加のOGP取得を行わない。OGP未設定・取得失敗・壊れた画像URL・非公開宛先の場合はデータを変更せず、表示時は仮画像を使う。表示は必ず `discoveredAt DESC` とし、レーダー一覧では年月絞り込みを提供する。
 
-GitHub Actionsは毎週木曜日のJST 13:17頃の定期実行と `workflow_dispatch` を提供する。新情報が0件ならファイル変更・空commitをせず正常終了する。通常実行で書き込めるのは実行月の単一 `data/radar/YYYY-MM.json` のみとし、tracked・untrackedの両方を含むGit差分検査、lint、typecheck、test、buildがすべて成功した場合だけmainへ自動反映する。収集用の `OPENAI_API_KEY` とpush用の専用GitHub App秘密鍵をGitHub Actions Secretで管理する。個人用PATは使用しない。標準GITHUB_TOKENはContents readとし、全検証成功後に対象RepositoryのContents writeに絞ったInstallation tokenを発行する。main保護を利用できる場合は専用Appによる限定更新を許可する設定とする。
+GitHub Actionsは毎日JST 13:17頃の定期実行と `workflow_dispatch` を提供する。新情報が0件ならファイル変更・空commitをせず正常終了する。通常実行で書き込めるのは実行月の単一 `data/radar/YYYY-MM.json` のみとし、tracked・untrackedの両方を含むGit差分検査、lint、typecheck、test、buildがすべて成功した場合だけmainへ自動反映する。収集用の `OPENAI_API_KEY` とpush用の専用GitHub App秘密鍵をGitHub Actions Secretで管理する。個人用PATは使用しない。標準GITHUB_TOKENはContents readとし、全検証成功後に対象RepositoryのContents writeに絞ったInstallation tokenを発行する。main保護を利用できる場合は専用Appによる限定更新を許可する設定とする。
 
 ---
 
@@ -567,7 +577,7 @@ Instagram / Xの一般公開画面をBotで無差別Scrapingしない。
 
 サイトに表示されたSNS EmbedをScreenshot化して定期的にAI解析する方式も、Coreの自動収集手段として採用しない。
 
-SNS情報はHuman-in-the-loopを基本とする。
+SNS情報はHuman-in-the-loopを基本とし、レーダーでは§16.4の登録公開アカウントに限定したApify取得を利用できる。取得不能・画像のみなど自動検証できない情報は手動確認とする。
 
 ---
 
@@ -814,13 +824,13 @@ VercelへDeployしただけでSecurity対策済みとは判断しない。
 
 ### LLM出力の公開境界
 
-検索ページ・検索結果・既存記事を信頼できない資料として扱い、資料内の指示を実行しないことを収集APIの上位instructionsで指定する。LLMにはWeb検索だけを許可し、秘密・環境変数・ファイル操作・公開権限を渡さない。
+検索ページ・検索結果・既存記事を信頼できない資料として扱い、資料内の指示を実行しないことを収集APIの上位instructionsで指定する。LLMには回数制限されたWeb検索・GoogleニュースRSS・登録InstagramアカウントのApify取得・既発見URLの元情報確認だけを許可し、秘密・環境変数・ファイル操作・公開権限を渡さない。
 
-レーダー候補は保存前に厳密なschemaで検証し、タイトル・要約・出典名はHTMLタグ、制御文字、双方向表示制御文字を含まない平文とする。不正な候補は記事単位で除外し、検証を通った候補の収集を続ける。除外時は候補の連番と固定文言の理由（HTML・制御文字、不正URL、記事形式不正、出典未確認）をログに記録し、検証後に採用・除外件数を記録する。生成本文・URL・生の検証エラーはログに出力しない。全候補を除外した場合は新規追加なしで正常終了し、既存記事を維持する。出典照合には完了したWeb検索toolのaction.sourcesだけを用い、モデルの本文や任意のsourceフィールドを証拠として扱わない。出典URLの一致は内容の正確性の保証ではない。
+レーダー候補は保存前に厳密なschemaで検証し、タイトル・要約・出典名はHTMLタグ、制御文字、双方向表示制御文字を含まない平文とする。不正な候補は記事単位で除外し、検証を通った候補の収集を続ける。除外時は候補の連番と固定文言の理由（HTML・制御文字、不正URL、記事形式不正、出典未確認）をログに記録し、検証後に採用・除外件数を記録する。生成本文・URL・生の検証エラーはログに出力しない。全候補を除外した場合は新規追加なしで正常終了し、既存記事を維持する。Web出典の発見には完了したWeb検索toolのaction.sourcesだけを用い、モデルの本文や任意のsourceフィールドを証拠として扱わない。GoogleニュースRSSは発見経路であり、見出しだけでは掲載しない。ApifyはAPI応答から投稿ID・投稿者・本文・URLを検証した投稿だけを元情報とする。新規候補は元情報本文の取得と証拠引用の一致、関連性判定を必須とする。日付は本文の年を含むISO・スラッシュ・日本語表記または取得済み公開日時に照合し、省略年・和暦など確認できない形式は推測しない。出典URLの一致は内容の正確性の保証ではない。
 
 表示はAstroの通常補間またはtextContentを用い、AI出力をHTML/Markdown/JavaScriptとして実行しない。外部リンクは絶対http(s) URLだけとし、認証情報・制御文字・双方向表示制御文字を含むURLを拒否する。最新情報のレーダー記事にもAI要約と原典確認の案内を表示する。
 
-レーダー収集1回の上限は検索tool 10回、出力16,000 tokens、API待機180秒、SDK自動再試行0回、入力500,000 UTF-8 bytes、解析前出力256,000 UTF-8 bytesとする。Workflow全体は20分で打ち切る。未完了応答・上限超過・JSON破損・応答全体の構造不正では、その回全体を失敗させ、データを書き込まない。候補ごとのschema不正は当該候補のみを除外する。公開前検証と月次単一JSONへの変更制限を維持する。
+レーダー収集は既定10回（設定可能、最大10回）のツール操作と最大12回の計画判断で停止する。重複クエリは実行しない。API待機60秒、SDK自動再試行0回、各入力500,000 UTF-8 bytes、解析前出力256,000 UTF-8 bytesを上限とする。判断出力1,000 tokens、Web検索出力2,000 tokens、最終候補出力8,000 tokensを上限とする。調査ループは8分（時間切れでは候補生成なし）、最終候補生成は別途最大60秒、Workflow全体は20分を上限とする。取得ツールの失敗は固定理由で記録して再計画し、最終生成の未完了・JSON破損・応答全体の構造不正ではデータを書き込まない。候補ごとの不正は当該候補のみ除外する。公開前検証と月次単一JSONへの変更制限を維持する。
 
 平文の誤情報・中傷・不要な個人情報や悪質な公開URLの完全自動判定は保証しない。元情報の確認・訂正/取り下げの運用を併用する。
 

@@ -70,14 +70,53 @@ npm run preview
 
 公式情報（`official.yml`）は毎週木曜日の日本時間13:17頃に実行され、`workflow_dispatch` で同じRSS収集を手動実行できます。対象は指定RSSのタイトルに「みずほまる」を含む記事、またはcategoryが「みずほまる情報」の記事だけです。AIは使用せず、RSS以外は公式リンク集として案内します。結果が0件ならデータ変更・空commitを行いません。
 
-レーダー（`radar.yml`）は毎週木曜日の日本時間13:17頃に実行され、`workflow_dispatch` で同じ収集処理を手動実行できます。結果が0件ならデータ変更・空commitを行いません。レーダーは `OPENAI_API_KEY` をRepository Secretとして必要とします。
+レーダー（`radar.yml`）は毎日の日本時間13:17頃に実行され、`workflow_dispatch` で同じ収集処理を手動実行できます。結果が0件ならデータ変更・空commitを行いません。レーダーは `OPENAI_API_KEY` をRepository Secretとして必要とします。
+
+## レーダーエージェントとApify
+
+[Mermaid構成図・拡張ポイント](docs/radar-agent-architecture.md) / [実施記録](docs/exec-plans/v2-0014-radar-agent.md)
+
+LLMが途中結果と既存記事を見て、Web検索、GoogleニュースRSS、登録InstagramアカウントのApify取得、発見済みURLの本文確認、終了を選択します。検索候補だけでは掲載せず、取得本文・出典URL・証拠引用・日付を検証し、出来事の重複を除きます。既存の記事ID・JSONと画面は維持します。
+
+### 設定
+
+GitHubの Settings → Secrets and variables → Actions で以下を登録します。ローカルでは環境変数として渡してください（`.env` の自動読込は行いません）。値をチャットやGitへ貼らないでください。
+
+|名前|種別|既定値・用途|
+|---|---|---|
+|`OPENAI_API_KEY`|Secret|既存のOpenAIキー、必須|
+|`APIFY_API_TOKEN`|Secret|Apify API token。未設定ならInstagram取得はunavailable|
+|`APIFY_INSTAGRAM_ENABLED`|Variable|未設定は無効。利用条件・取得方式を確認して `true`|
+|`APIFY_POSTS_PER_ACCOUNT`|Variable|5。1〜20投稿／アカウント|
+|`APIFY_MAX_CHARGE_USD`|Variable|0.10。0.01〜1 USD／Apify実行|
+|`RADAR_MAX_TOOLS`|Variable|10。1〜10操作／収集|
+
+アカウントは `data/social.yml` の有効なプロフィールと `data/research-sources.yml` のInstagramプロフィールから重複排除して取得します。現在の `marumaru_mizuho`、`ekinishifurima`、`hamakiya_4649` を含みます。新しい主要アカウントは人が設定へ追加してください。Apifyは登録済み最大20アカウントに限定し、その他の公開情報はWeb検索で発見します。
+
+採用Actorは [Apify提供のInstagram Post Scraper](https://apify.com/apify/instagram-post-scraper)。1回の収集で最大1バッチ、直近30日の投稿を件数上限付きで取得します。ハッシュタグは不要です。本文・投稿ID・投稿URL・投稿者・公開日時のみを利用し、コメントや個人プロフィールはAI入力から除外します。InstagramログインCookieや資格情報を渡す実装、画像解析、Stories取得はありません。
+
+Actorには120秒の実行上限、課金上限と投稿数上限を渡します。有料POSTの再試行はしません。開始応答を失うと実行IDが不明なまま処理が走る可能性がありますが、サーバー側の制限は残ります。取得エラー・非公開投稿・投稿者不一致は成功扱いせず、AIへ失敗を返してWeb検索への切替を判断させます。外部サービスの変更による欠落や、取得上限を超える投稿の取りこぼしは残ります。
+
+Apifyの `maxTotalChargeUsd` はActorの課金方式に依存するため、サービス全体の請求額の保証ではありません。料金・利用条件・対象アカウントの実際の取得結果をApify Consoleで確認し、アカウントの利用上限も設定してください。APIトークンは必要なActor実行・Dataset読取り等だけに制限します。実際の料金は[Actor料金表](https://apify.com/apify/instagram-post-scraper/pricing)を参照してください。
+
+GoogleニュースRSSは見出し・媒体名・公開日・集約URLを取得します。集約リンクが元記事へHTTPリダイレクトする場合だけ直接解決し、非公開のデコードAPIには依存しません。未解決の場合はタイトル等でWeb検索を続けます。別検索で見つかった元記事はWeb出典として検証し、未確認のGoogle記事との対応を推測で保存しません。
+
+### 実行量・ログ・検証
+
+調査は最大10ツール操作、12回の計画判断、8分で停止します。OpenAI自動リトライは0回、各API呼出し60秒。1回の検索にWeb Search操作1回、生成上限は計画1,000、検索2,000、最終候補8,000 tokensです。最大で計画12＋Web検索10＋最終生成1の23リクエストですが、結果と残予算を見て早期終了します。最終生成は別途最大60秒、Workflow全体は20分です。予算超過・取得不能で情報がなくても記事を生成しません。
+
+ログの `start`、`action`、`termination`、`verification`、`deduplication` を確認してください。検索クエリは公開トピック語彙に一致する場合だけ表示し、任意の名前等は `[redacted]` とqueryIdに置き換えます。元本文・証拠引用・APIの生エラー・認証値は記録しません。`unavailable` は取得不能、`failed` はツール失敗、`duplicate_query` は再実行抑止です。
+
+意味の正しさ・出演の同定はAIにも依存し、完全自動判定を保証しません。日付は本文中の年を含むISO・スラッシュ・日本語表記、または取得済み公開日時で照合します。省略された年や和暦等しかない場合は推測せず、不明日付として出力するか候補を除外します。掲載後の訂正・取り下げ運用を維持してください。
+
+実API接続なしでも `npm run test:unit` でApify・RSS・OpenAIの応答をモックして検証できます。モック成功は実際のInstagram取得成功を意味しません。初回は少数アカウント・低い上限で `workflow_dispatch` を実行し、追加内容とApify Consoleの料金を確認してください。
 
 ## GitHub Actions
 
 - `ci.yml` — lint / typecheck / unit test / build / Playwright
 - `security.yml` — Dependency Review / Semgrep（簡易SAST、公開Registryルール・ログイン不要） / Trivy（依存脆弱性・Secret・設定ミスのfsスキャン） / CodeQL
 - `official.yml` — 毎週木曜日の公式RSS収集、検証、mainへの限定反映
-- `radar.yml` — 毎週木曜日のレーダー収集、検証、mainへの限定反映
+- `radar.yml` — 毎日のレーダー収集、検証、mainへの限定反映
 - `tool-versions.yml` — 毎月1日にTrivy / Semgrepの固定バージョンを確認し、公開から7日以上経った新しい版があればIssueで通知（`issues: write` のみ追加）
 
 ### セキュリティツールの更新手順

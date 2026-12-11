@@ -22,7 +22,9 @@ vi.mock('../../src/lib/radar', async importOriginal => ({
 vi.mock('../../src/lib/radar-collector', async importOriginal => ({
   ...await importOriginal<typeof import('../../src/lib/radar-collector')>(),
   renderRadarPrompt: () => 'test',
-  OpenAiRadarSearchClient: class {
+}));
+vi.mock('../../src/lib/radar-agent-client', () => ({
+  OpenAiRadarAgentClient: class {
     async collect() { return { text: state.text, sourceUrls: ['https://example.com/news'] }; }
   }
 }));

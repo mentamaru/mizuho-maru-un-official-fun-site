@@ -46,7 +46,7 @@ function isPublicIpv6(address: string): boolean {
     !(first === 0x3fff && second < 0x1000);
 }
 
-function isPublicAddress(address: string): boolean {
+export function isPublicAddress(address: string): boolean {
   return isIP(address) === 4 ? isPublicIpv4(address) : isIP(address) === 6 && isPublicIpv6(address);
 }
 
