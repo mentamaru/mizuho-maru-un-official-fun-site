@@ -1,6 +1,7 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 
-import { OpenAiRadarSearchClient, parseVerifiedCandidates, renderRadarPrompt } from '../src/lib/radar-collector';
+import { parseVerifiedCandidates, renderRadarPrompt } from '../src/lib/radar-collector';
+import { OpenAiRadarAgentClient } from '../src/lib/radar-agent-client';
 import { fetchOgpImage } from '../src/lib/ogp';
 import { dedupeRadarCandidates, loadRadarItems, loadResearchSources, radarId, radarItemsSchema, radarMonth, type RadarItem } from '../src/lib/radar';
 
@@ -12,7 +13,7 @@ const month = radarMonth(timestamp);
 const output = new URL(`../data/radar/${month}.json`, import.meta.url);
 
 const existing = loadRadarItems();
-const client = new OpenAiRadarSearchClient();
+const client = new OpenAiRadarAgentClient(loadResearchSources(), now);
 const result = await client.collect(renderRadarPrompt(loadResearchSources(), existing, now));
 const rejectionReasons = {
   invalid_text: 'HTML・制御文字を含むため',
@@ -27,11 +28,12 @@ const verified = parseVerifiedCandidates(result.text, result.sourceUrls, ({ inde
 });
 console.info(`レーダー検証結果: 採用${verified.length}件・除外${rejectedCount}件（既存記事との重複排除前）`);
 const candidates = dedupeRadarCandidates(verified, existing);
+console.info(JSON.stringify({ event: 'deduplication', verified: verified.length, duplicates: verified.length - candidates.length, additions: candidates.length }));
 if (candidates.length === 0) { console.info('No new radar items.'); process.exit(0); }
 let monthItems: RadarItem[] = [];
 try { monthItems = radarItemsSchema.parse(JSON.parse(await readFile(output, 'utf8'))); } catch (error) { if (!(error instanceof Error && 'code' in error && error.code === 'ENOENT')) throw error; }
 const additions = await Promise.all(candidates.map(async candidate => {
-  const thumbnailUrl = await fetchOgpImage(candidate.source.url);
+  const thumbnailUrl = candidate.provenance?.method === 'instagram_apify' ? null : await fetchOgpImage(candidate.source.url);
   return { ...candidate, ...(thumbnailUrl ? { thumbnailUrl } : {}), id: radarId(candidate), discoveredAt: timestamp };
 }));
 const combined = radarItemsSchema.parse([...monthItems, ...additions]);

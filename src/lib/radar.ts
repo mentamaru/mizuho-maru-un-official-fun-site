@@ -39,6 +39,12 @@ const radarFields = {
   startDate: calendarDate.nullable().optional(),
   endDate: calendarDate.nullable().optional(),
   dateType: z.enum(dateTypes),
+  eventName: nonEmpty.min(3).max(120).optional(),
+  provenance: z.object({
+    method: z.enum(['web', 'google_news', 'instagram_apify']), sourceUrl: webUrl,
+    discoveryUrl: webUrl.optional(), publishedAt: z.iso.datetime({ offset: true }).nullable(),
+    postId: z.string().regex(/^\d{1,40}$/u).optional()
+  }).strict().optional(),
   source: sourceSchema,
   researchSources: z.array(researchSourceSchema).min(1).max(10),
   thumbnailUrl: z.preprocess(savedThumbnailUrl, z.string().optional())
@@ -73,7 +79,11 @@ export function radarFingerprint(item: Pick<RadarItem, 'title' | 'category' | 'd
   const title = item.title.normalize('NFKC').toLocaleLowerCase('ja-JP').replace(/\s+/gu, ' ').trim();
   return createHash('sha256').update([normalizeRadarUrl(item.source.url), item.date ?? '', item.dateType, item.category, title].join('\0')).digest('hex');
 }
-export function radarId(item: Pick<RadarItem, 'title' | 'category' | 'date' | 'dateType' | 'source'>): string { return `radar-${radarFingerprint(item).slice(0, 16)}`; }
+export function radarId(item: Pick<RadarItem, 'title' | 'category' | 'date' | 'dateType' | 'source' | 'eventName'>): string {
+  const fingerprint = radarFingerprint(item);
+  const hash = item.eventName ? createHash('sha256').update(`${fingerprint}\0${item.eventName.normalize('NFKC')}`).digest('hex') : fingerprint;
+  return `radar-${hash.slice(0, 16)}`;
+}
 export function sortRadarNewestFirst(items: RadarItem[]): RadarItem[] { return [...items].sort((a, b) => Date.parse(b.discoveredAt) - Date.parse(a.discoveredAt)); }
 export function radarMonth(discoveredAt: string): string { return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Tokyo', year: 'numeric', month: '2-digit' }).format(new Date(discoveredAt)); }
 export function loadResearchSources(path = 'data/research-sources.yml'): ResearchSourcesConfig { return researchSourcesSchema.parse(parse(readFileSync(resolve(process.cwd(), path), 'utf8'))); }
@@ -87,8 +97,18 @@ export function loadRadarItems(directory = 'data/radar'): RadarItem[] {
 export function dedupeRadarCandidates(candidates: RadarCandidate[], existing: RadarItem[]): RadarCandidate[] {
   // Identity for duplicate detection excludes mutable classification; persisted IDs stay unchanged.
   const identity = (item: RadarCandidate | RadarItem) => radarFingerprint({ ...item, category: 'other' });
-  const seen = new Set(existing.map(identity));
-  return candidates.filter(candidate => { const fingerprint = identity(candidate); if (seen.has(fingerprint)) return false; seen.add(fingerprint); return true; });
+  const accepted: Array<RadarCandidate | RadarItem> = [...existing];
+  const normalize = (value: string) => value.normalize('NFKC').toLowerCase().replace(/[\s「」『』！!]/gu, '');
+  const start = (item: RadarCandidate | RadarItem) => item.startDate ?? (item.dateType === 'event' ? item.date : null);
+  return candidates.filter(candidate => {
+    const fingerprint = identity(candidate);
+    const name = candidate.eventName ? normalize(candidate.eventName) : null;
+    const duplicateEvent = name && start(candidate) && accepted.some(item => start(item) === start(candidate) &&
+      (item.eventName ? normalize(item.eventName) === name : normalize(item.title).includes(name)));
+    const duplicateFingerprint = accepted.some(item => identity(item) === fingerprint && !(candidate.eventName && item.eventName && normalize(item.eventName) !== name));
+    if (duplicateFingerprint || duplicateEvent) return false;
+    accepted.push(candidate); return true;
+  });
 }
 export function buildPrompt(template: string, values: Record<'START_DATE' | 'END_DATE' | 'REQUIRED_SOURCES' | 'EXISTING_ITEMS', string>): string {
   const variable = /\{\{(START_DATE|END_DATE|REQUIRED_SOURCES|EXISTING_ITEMS)\}\}/gu;

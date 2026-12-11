@@ -3,7 +3,7 @@ name: Collect Mizuho-maru Radar
 on:
   workflow_dispatch:
   schedule:
-    - cron: '17 4 * * 4'
+    - cron: '17 4 * * *'
 
 permissions:
   contents: read
@@ -34,6 +34,11 @@ jobs:
       - run: npm run collect:radar
         env:
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          APIFY_API_TOKEN: ${{ secrets.APIFY_API_TOKEN }}
+          APIFY_INSTAGRAM_ENABLED: ${{ vars.APIFY_INSTAGRAM_ENABLED }}
+          APIFY_POSTS_PER_ACCOUNT: ${{ vars.APIFY_POSTS_PER_ACCOUNT }}
+          APIFY_MAX_CHARGE_USD: ${{ vars.APIFY_MAX_CHARGE_USD }}
+          RADAR_MAX_TOOLS: ${{ vars.RADAR_MAX_TOOLS }}
       - name: Set radar month
         run: echo "RADAR_MONTH=$(TZ=Asia/Tokyo date +%Y-%m)" >> "$GITHUB_ENV"
       - id: changed

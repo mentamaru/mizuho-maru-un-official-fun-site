@@ -9,6 +9,7 @@ export type RssItem = {
   description: string;
   categories: string[];
   sourceType: 'official';
+  publisher?: string;
 };
 
 const parser = new XMLParser({
@@ -106,6 +107,7 @@ export function parseRss(xml: string, feedUrl?: string): RssItem[] {
     publishedAt: item.pubDate ?? item.isoDate ?? null,
     description: stripTags(item.description ?? item['content:encoded']),
     categories: categories(item.category),
+    ...(item.source ? { publisher: stripTags(item.source) } : {}),
     sourceType: 'official' as const
   }));
 
