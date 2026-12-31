@@ -76,5 +76,34 @@
       }
     ],
     "thumbnailUrl": "https://www.town.mizuho.tokyo.jp/share/imgs/image-cover.jpg"
+  },
+  {
+    "id": "radar-3fc74dadb46ae138",
+    "discoveredAt": "2026-12-31T13:25:52.070+09:00",
+    "title": "第5回立川最強マスコット選手権にみずほまるが出場",
+    "summary": "2026年12月13日にアリーナ立川立飛で開催された「第5回立川最強マスコット選手権」に、瑞穂町公式キャラクターのみずほまるが出場予定として案内されました。グリーティングや複数の競技、表彰式への参加が告知されています。",
+    "category": "event",
+    "date": "2026-12-13",
+    "tags": [
+      "event",
+      "appearance"
+    ],
+    "startDate": "2026-12-13",
+    "endDate": "2026-12-13",
+    "dateType": "event",
+    "source": {
+      "name": "立川アスレティックFC公式サイト",
+      "url": "https://tachikawa-athletic.jp/2026/11/1213tachihiday/"
+    },
+    "researchSources": [
+      {
+        "title": "瑞穂町観光情報サイトのみずほまる出場案内",
+        "url": "https://www.ittenbee-tokyomizuho.jp/?cat=26090&p=we-page-entry&pageno=3&spot=447271&type=spot"
+      },
+      {
+        "title": "第5回立川最強マスコット選手権の案内",
+        "url": "https://udolla.jp/event/6405/"
+      }
+    ]
   }
 ]
